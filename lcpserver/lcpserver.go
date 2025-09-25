@@ -118,6 +118,9 @@ func main() {
 	if mode := config.Config.Storage.Mode; mode == "s3" {
 		s3Conf := s3ConfigFromYAML()
 		store, _ = storage.S3(s3Conf)
+	} else if mode := config.Config.Storage.Mode; mode == "gcs" {
+		gcsConf := gcsConfigFromYAML()
+		store, _ = storage.GCS(gcsConf)
 	} else if config.Config.Storage.FileSystem.Directory != "" {
 		storagePath = config.Config.Storage.FileSystem.Directory
 		os.MkdirAll(storagePath, os.ModePerm) //ignore the error, the folder can already exist
@@ -196,4 +199,12 @@ func s3ConfigFromYAML() storage.S3Config {
 	s3config.ForcePathStyle = config.Config.Storage.PathStyle
 
 	return s3config
+}
+
+func gcsConfigFromYAML() storage.GCSConfig {
+	gcsconfig := storage.GCSConfig{}
+
+	gcsconfig.Bucket = config.Config.Storage.Bucket
+
+	return gcsconfig
 }

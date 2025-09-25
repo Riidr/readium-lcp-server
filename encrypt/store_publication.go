@@ -44,6 +44,39 @@ func StoreS3Publication(inputPath, storagePath, name string) error {
 	return nil
 }
 
+func StoreGCSPublication(inputPath, storagePath, name string) error {
+	// Parse the storage path - assuming format like "gcs:bucket-name"
+	gcsSplit := strings.Split(storagePath, ":")
+	if len(gcsSplit) < 2 {
+		return errors.New("invalid GCS storage path format, expected 'gcs:bucket-name'")
+	}
+
+	gcsconf := storage.GCSConfig{}
+	gcsconf.Bucket = gcsSplit[1]
+
+	var store storage.Store
+	// init the GCS storage
+	store, err := storage.GCS(gcsconf)
+	if err != nil {
+		return errors.New("could not init the GCS storage")
+	}
+
+	// open the file, defer its deletion
+	file, err := os.Open(inputPath)
+	if err != nil {
+		return err
+	}
+	defer cleanupTempFile(file)
+
+	// add the file to the storage with the name passed as parameter
+	_, err = store.Add(name, file)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // cleanupTempFile closes and deletes a temporary file
 func cleanupTempFile(f *os.File) {
 	if f == nil {

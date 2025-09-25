@@ -6,7 +6,7 @@ Documentation
 As a retailer, public library or specialized e-distributor, you are distributing EPUB or PDF ebooks, audiobooks packaged using the LPF or RPF (.audiobook) formats, or comics packaged using the RPF (.divina) format. You want them protected by the Readium LCP DRM. Your CMS (Content Management system) already handles publications, users, purchases or loans, your technical team is able to integrate this CMS with a License server by creating a new http endpoint in the CMS and requesting the License Server via its REST interface, and this team is also able to compile and deploy a Go open-source codebase. If you are in this situation, this open-source codebase is made for you. 
 
 Using the tools provided in this project you can:
-* Encrypt your entire catalog of publications and store these encrypted files in a file system or S3 bucket, ready for download from any LCP compliant reading application;
+* Encrypt your entire catalog of publications and store these encrypted files in a file system or S3/GCS bucket, ready for download from any LCP compliant reading application;
 * Generate LCP licenses;
 * Let users request a loan extension or an early return;
 * Cancel a license in case a user has declared he wasn't able to use it;
@@ -30,7 +30,7 @@ You must put in place:
 
 3/ a License Gateway, i.e. a piece of sofware you'll have to develop, which takes a request for an existing LCP license from a reading app, interrogates your database in order to get user information relative to this license, calls the License Server endpoint and returns this fresh LCP license back to the caller app (more information in the project Wiki).
 
-4/ a large storage volume for encrypted publications. It can be either a file system accessible from the Web via HTTP URLs, or an S3 bucket. Note that publications are encrypted once: every license generated for such publication is pointing at the same encrypted file. Because these publications are stronlgy encrypted and the decryption key is secured in your SQL database, public access to these files is not problematic.  
+4/ a large storage volume for encrypted publications. It can be either a file system accessible from the Web via HTTP URLs, or an S3/GCS bucket. Note that publications are encrypted once: every license generated for such publication is pointing at the same encrypted file. Because these publications are stronlgy encrypted and the decryption key is secured in your SQL database, public access to these files is not problematic.  
 
 The servers require the setup of an SQL Database. 
 
@@ -53,7 +53,7 @@ A command line utility for content encryption. This utility can be included in a
 
 lcpencrypt can:
 * Take an unprotected publication as input and generates an encrypted file as output.
-* Store the encrypted file into a file system or S3 bucket.
+* Store the encrypted file into a file system or S3/GCS bucket.
 * Notify the License server of the generation of the encrypted file.
 * Optionnaly, notify the CMS of the generation of the encrypted file.
 
@@ -246,21 +246,26 @@ Note 3 relative to PostgrSQL: add `?sslmode=disable` for a local test install.
 
 #### storage section
 This section should be empty if the storage location of encrypted publications is managed by the lcpencrypt utility.
-If this section is present and lcpencrypt does not manage the storage, all encrypted publications will be stored in the configured folder or s3 bucket.  
+If this section is present and lcpencrypt does not manage the storage, all encrypted publications will be stored in the configured folder or s3/gcs bucket.  
 
 `storage`: parameters related to the storage of encrypted publications.
-- `mode` : optional. Possible values are "fs" (default value) and "s3".
+- `mode` : optional. Possible values are "fs" (default value), "s3" and "gcs".
 
 If `mode` value is `s3`, the following parameters are expected:
 - `bucket` (required): name of the target S3 bucket.
 - `region` (optional): name of the target AWS region.
+
+If `mode` value is `gcs`, the following parameters are expected:
+- `bucket` (required): name of the target GCS bucket.
 
 The S3 region and client credentials default to a chain of credential providers, searched in environment variables and shared files. See [Setting up an S3 Storage](https://github.com/readium/readium-lcp-server/wiki/Setting-up-an-S3-storage) for details. 
 Alternatively (but this is not recommended!), credentials can be stored in clear in the configuration file:
 - `access_id`: value of the AWS access key id.
 - `secret`: value of the AWS secret access key.
 
-If `mode` value is NOT `s3`, the following paremeters are expected:
+The GCS client credentials default to the `GOOGLE_APPLICATION_CREDENTIALS` environment variable.
+
+If `mode` value is NOT `s3` or `gs`, the following paremeters are expected:
 - `filesystem` subsection: parameters related to a file system storage.   
   - `directory`: absolute path of the directory in which all encrypted publications are stored. 
   - `url`: absolute http or https url of the storage volume in which all encrypted publications are stored.

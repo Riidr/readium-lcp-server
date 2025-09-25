@@ -99,6 +99,9 @@ func ProcessEncryption(contentID, contentKey, inputPath, tempRepo, outputRepo, s
 			pub.StorageMode = apilcp.Storage_s3
 			outputRepo = tempRepo // before move to s3
 			// file system storage
+		} else if strings.HasPrefix(storageRepo, "gcs:") {
+			pub.StorageMode = apilcp.Storage_gcs
+			outputRepo = tempRepo
 		} else {
 			pub.StorageMode = apilcp.Storage_fs
 			// create the storage folder when necessary
@@ -196,6 +199,16 @@ func ProcessEncryption(contentID, contentKey, inputPath, tempRepo, outputRepo, s
 			return nil, err
 		}
 		mode = "s3"
+	case apilcp.Storage_gcs:
+		err = StoreGCSPublication(outputPath, storageRepo, storageFilename)
+		if err != nil {
+			return nil, err
+		}
+		pub.Location, err = url.JoinPath(storageURL, storageFilename)
+		if err != nil {
+			return nil, err
+		}
+		mode = "gcs"
 	}
 	log.Println("Storage mode", mode, "- location", pub.Location)
 

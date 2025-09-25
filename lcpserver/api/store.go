@@ -52,6 +52,7 @@ const (
 	Storage_none = 0
 	Storage_s3   = 1
 	Storage_fs   = 2
+	Storage_gcs  = 3
 )
 
 func writeRequestFileToTemp(r io.Reader) (int64, *os.File, error) {
